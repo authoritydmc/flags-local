@@ -1,6 +1,6 @@
 {
   "name": "@authoritydmc/flags-edge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency Edge & Serverless client SDK for Cloudflare Workers, Vercel Edge, and Next.js Middleware with sub-millisecond evaluation",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

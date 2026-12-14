@@ -9,11 +9,21 @@ export interface ServerOptions {
   host?: string;
   dbPath?: string;
   redisUrl?: string;
+  /** If set (or FLAGS_LOCAL_TOKEN env), PUT/DELETE require `Authorization: Bearer <token>`. */
+  token?: string;
 }
 
 export function createFlagsServer(options: ServerOptions = {}) {
   const port = options.port || 4040;
-  const host = options.host || '0.0.0.0';
+  const host = options.host || '127.0.0.1';
+  const authToken = options.token || process.env.FLAGS_LOCAL_TOKEN || '';
+  const isAuthorized = (req: http.IncomingMessage) => {
+    if (!authToken) return true;
+    const header = req.headers.authorization || '';
+    const provided = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const a = Buffer.from(provided); const b = Buffer.from(authToken);
+    return a.length === b.length && require('crypto').timingSafeEqual(a, b);
+  };
   const store = new FlagStore({ dbPath: options.dbPath, redisUrl: options.redisUrl });
 
   const sseClients: Set<http.ServerResponse> = new Set();
@@ -25,7 +35,7 @@ export function createFlagsServer(options: ServerOptions = {}) {
     }
   });
 
-  const server = http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => { try {
     // CORS headers
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -112,6 +122,7 @@ export function createFlagsServer(options: ServerOptions = {}) {
 
     // 6. PUT /api/v1/flags/:id
     if (pathname.startsWith('/api/v1/flags/') && req.method === 'PUT') {
+      if (!isAuthorized(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Unauthorized' })); return; }
       const id = pathname.substring('/api/v1/flags/'.length);
       const body: FeatureFlag = await parseJsonBody(req);
       body.id = id;
@@ -123,6 +134,7 @@ export function createFlagsServer(options: ServerOptions = {}) {
 
     // 7. DELETE /api/v1/flags/:id
     if (pathname.startsWith('/api/v1/flags/') && req.method === 'DELETE') {
+      if (!isAuthorized(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Unauthorized' })); return; }
       const id = pathname.substring('/api/v1/flags/'.length);
       const deleted = await store.delete(id);
       res.writeHead(deleted ? 200 : 404, { 'Content-Type': 'application/json' });
@@ -139,6 +151,10 @@ export function createFlagsServer(options: ServerOptions = {}) {
 
     res.writeHead(404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Endpoint not found' }));
+  } catch (err: any) {
+    if (!res.headersSent) { res.writeHead(err?.statusCode || 400, { 'Content-Type': 'application/json' }); }
+    res.end(JSON.stringify({ error: err?.message || 'Bad request' }));
+  }
   });
 
   return {
@@ -159,11 +175,20 @@ export function createFlagsServer(options: ServerOptions = {}) {
   };
 }
 
+const MAX_BODY_BYTES = 1_000_000;
 function parseJsonBody(req: http.IncomingMessage): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let body = '';
-    req.on('data', chunk => body += chunk);
+    let oversized = false;
+    req.on('data', chunk => {
+      if (oversized) return; // drain and discard without buffering
+      body += chunk;
+      if (Buffer.byteLength(body) > MAX_BODY_BYTES) oversized = true;
+    });
     req.on('end', () => {
+      if (oversized) {
+        const err: any = new Error('Payload too large'); err.statusCode = 413; reject(err); return;
+      }
       try {
         resolve(JSON.parse(body || '{}'));
       } catch {

@@ -1,6 +1,6 @@
 {
   "name": "@authoritydmc/flags-vue",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Vue 3 composables (useFlag) and components (FeatureGate) for flags-local",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -25,7 +25,7 @@
     "vue": "^3.0.0"
   },
   "dependencies": {
-    "@authoritydmc/flags-client": "^1.0.0"
+    "@authoritydmc/flags-client": "^1.0.1"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

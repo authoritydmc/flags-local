@@ -1,6 +1,6 @@
 {
   "name": "flags-local",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Zero-dependency local & remote Feature Flags server with live UI, SQLite persistence, SSE stream, Redis cluster sync, and multi-environment management",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

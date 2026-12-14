@@ -1,6 +1,6 @@
 {
   "name": "@authoritydmc/flags-react-native",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "React Native & Expo client SDK for flags-local with offline storage caching and app lifecycle sync",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -26,13 +26,12 @@
     "react-native": "*"
   },
   "dependencies": {
-    "@authoritydmc/flags-client": "^1.0.0"
+    "@authoritydmc/flags-client": "^1.0.1"
   },
   "devDependencies": {
-    "@types/react": "^18.2.0",
-    "@types/react-native": "^0.72.8",
-    "react": "^18.2.0",
-    "react-native": "^0.77.3",
+    "@types/react": "^19.1.1",
+    "react": "^19.3.0",
+    "react-native": "^0.89.0",
     "typescript": "^5.7.3"
   }
 }
