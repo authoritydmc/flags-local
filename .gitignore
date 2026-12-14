@@ -11,3 +11,5 @@ flags.json
 *.asc
 .idea/
 .vscode/
+# Local flags database (runtime artifact)
+flags.db*
