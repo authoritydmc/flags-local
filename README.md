@@ -44,6 +44,8 @@ npx flags-local --port 4040 --redis redis://localhost:6379
 ```
 *Or via environment variable:* `REDIS_URL=redis://... npx flags-local`
 
+> The server requires Node.js >= 22.5 (uses the built-in `node:sqlite`). The `redis` package is an optional peer dependency — install it (`npm install redis`) only if you use Redis mode; the default SQLite mode needs no extra packages.
+
 Visit **http://localhost:4040** to open the modern dark-mode dashboard!
 
 ---

@@ -2,6 +2,21 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { FeatureFlag } from './types';
 
+// node:sqlite is stable enough for this local store, but Node prints an
+// ExperimentalWarning on first load. Filter only that message; all other
+// warnings pass through unchanged. Installed once, on first SQLite use.
+let sqliteWarningFilterInstalled = false;
+function suppressSqliteExperimentalWarning(): void {
+  if (sqliteWarningFilterInstalled) return;
+  sqliteWarningFilterInstalled = true;
+  const origEmitWarning = process.emitWarning.bind(process);
+  process.emitWarning = ((warning: any, ...args: any[]) => {
+    const message = typeof warning === 'string' ? warning : warning?.message;
+    if (typeof message === 'string' && /SQLite is an experimental/.test(message)) return process;
+    return (origEmitWarning as any)(warning, ...args);
+  }) as any;
+}
+
 export class FlagStore {
   private dbPath?: string;
   private db?: any;
@@ -22,10 +37,11 @@ export class FlagStore {
 
   private initSqlite(): void {
     try {
-      const Database = require('better-sqlite3');
-      this.db = new Database(this.dbPath);
+      suppressSqliteExperimentalWarning();
+      const { DatabaseSync } = require('node:sqlite');
+      this.db = new DatabaseSync(this.dbPath);
       // WAL mode for fast concurrent reads & writes
-      this.db.pragma('journal_mode = WAL');
+      this.db.exec('PRAGMA journal_mode = WAL;');
 
       this.db.exec(`
         CREATE TABLE IF NOT EXISTS flags (
@@ -84,8 +100,9 @@ export class FlagStore {
       INSERT OR REPLACE INTO flags (id, name, description, enabled, percentage, environments, tags, rules, value, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const insertMany = this.db.transaction((flags: FeatureFlag[]) => {
-      for (const f of flags) {
+    this.db.exec('BEGIN');
+    try {
+      for (const f of list) {
         stmt.run(
           f.id,
           f.name,
@@ -100,8 +117,11 @@ export class FlagStore {
           f.updatedAt || new Date().toISOString()
         );
       }
-    });
-    insertMany(list);
+      this.db.exec('COMMIT');
+    } catch (err) {
+      try { this.db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
   }
 
   private async initRedis(url: string) {

@@ -1,6 +1,6 @@
 {
   "name": "flags-local",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Zero-dependency local & remote Feature Flags server with live UI, SQLite persistence, SSE stream, Redis cluster sync, and multi-environment management",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -30,13 +30,19 @@
     "build": "tsc",
     "start": "node bin/flags-local.js"
   },
-  "dependencies": {
-    "better-sqlite3": "^11.8.1",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.7.3"
+  },
+  "peerDependencies": {
     "redis": "^4.7.0"
   },
-  "devDependencies": {
-    "@types/better-sqlite3": "^7.6.12",
-    "@types/node": "^20.17.19",
-    "typescript": "^5.7.3"
+  "peerDependenciesMeta": {
+    "redis": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.5.0"
   }
 }
